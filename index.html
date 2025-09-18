@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do List with Priority, Date, Time & Reminders</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      width: 450px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 5px;
+      color: white;
+    }
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .task-bottom {
+      font-size: 0.9em;
+      margin-top: 4px;
+    }
+    .high { background: #e74c3c; }
+    .medium { background: #f39c12; }
+    .low { background: #27ae60; }
+    .completed {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    button {
+      width: auto;
+      margin-left: 5px;
+      cursor: pointer;
+      border: none;
+      color: white;
+      background: #3498db;
+      padding: 5px 8px;
+      border-radius: 4px;
+    }
+    button.delete { background: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>To-Do List</h2>
+    <input type="text" id="taskInput" placeholder="Enter a new task">
+    <select id="priorityInput">
+      <option value="high">High Priority</option>
+      <option value="medium">Medium Priority</option>
+      <option value="low">Low Priority</option>
+    </select>
+    <input type="date" id="dateInput">
+    <input type="time" id="timeInput">
+    <button onclick="addTask()">Add Task</button>
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById('taskInput');
+    const priorityInput = document.getElementById('priorityInput');
+    const dateInput = document.getElementById('dateInput');
+    const timeInput = document.getElementById('timeInput');
+    const taskList = document.getElementById('taskList');
+
+    // Ask for notification permission
+    if ("Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    function showNotification(message) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("To-Do List", { body: message });
+      }
+    }
+
+    function addTask() {
+      const taskText = taskInput.value.trim();
+      const priority = priorityInput.value;
+      const date = dateInput.value;
+      const time = timeInput.value;
+
+      if (!taskText || !date || !time) {
+        alert("Please enter task, date, and time!");
+        return;
+      }
+
+      const li = document.createElement('li');
+      li.className = priority;
+
+      // Top row (task + buttons)
+      const topRow = document.createElement('div');
+      topRow.className = "task-top";
+
+      const span = document.createElement('span');
+      span.textContent = taskText;
+
+      const completeBtn = document.createElement('button');
+      completeBtn.textContent = "✔";
+      completeBtn.onclick = () => {
+        span.classList.toggle('completed');
+        showNotification(`Task completed: ${taskText}`);
+      };
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = "✖";
+      deleteBtn.className = "delete";
+      deleteBtn.onclick = () => li.remove();
+
+      topRow.appendChild(span);
+      topRow.appendChild(completeBtn);
+      topRow.appendChild(deleteBtn);
+
+      // Bottom row (date + time)
+      const bottomRow = document.createElement('div');
+      bottomRow.className = "task-bottom";
+      bottomRow.textContent = `Due: ${date} ${time}`;
+
+      li.appendChild(topRow);
+      li.appendChild(bottomRow);
+      taskList.appendChild(li);
+
+      taskInput.value = "";
+      dateInput.value = "";
+      timeInput.value = "";
+
+      // Notify immediately when added
+      showNotification(`New task added: ${taskText} (Due: ${date} ${time})`);
+
+      // Schedule reminder 5 minutes before due time
+      const dueTime = new Date(`${date}T${time}`);
+      const now = new Date();
+      const msUntilDue = dueTime - now;
+
+      if (msUntilDue > 5 * 60 * 1000) {
+        setTimeout(() => {
+          showNotification(`Reminder: Task "${taskText}" is due at ${date} ${time}`);
+        }, msUntilDue - 5 * 60 * 1000);
+      }
+    }
+  </script>
+</body>
+</html>
